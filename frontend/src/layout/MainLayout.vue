@@ -1,5 +1,9 @@
 <template>
-  <el-container :class="['main-layout', { 'editor-fullscreen': isEditorFullscreen }]">
+  <el-container
+    :class="['main-layout', { 'editor-fullscreen': isEditorFullscreen }]"
+    @touchstart="handleTouchStart"
+    @touchend="handleTouchEnd"
+  >
     <!-- 左侧导航栏 -->
     <el-aside
       v-if="!isEditorFullscreen"
@@ -331,6 +335,30 @@ const isMobile = ref(false)
 
 const handleMobileCheck = () => {
   isMobile.value = window.innerWidth < 768
+}
+
+let touchStartX = 0
+let touchStartY = 0
+
+const handleTouchStart = (e: TouchEvent) => {
+  if (!isMobile.value) return
+  touchStartX = e.touches[0].clientX
+  touchStartY = e.touches[0].clientY
+}
+
+const handleTouchEnd = (e: TouchEvent) => {
+  if (!isMobile.value) return
+  const deltaX = e.changedTouches[0].clientX - touchStartX
+  const deltaY = e.changedTouches[0].clientY - touchStartY
+
+  // 判定条件：起点处于屏幕左侧边缘前 50px，向右位移大于 90px，且纵向偏移小于 50px
+  if (touchStartX < 50 && deltaX > 90 && Math.abs(deltaY) < 50) {
+    if (mobileView.value === 'editor') {
+      mobileView.value = 'list'
+    } else if (mobileView.value === 'list') {
+      mobileView.value = 'subjects'
+    }
+  }
 }
 
 const SNIPPET_PANEL_WIDTH_KEY = 'flashbrain.snippetPanelWidth'
