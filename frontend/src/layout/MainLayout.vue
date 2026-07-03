@@ -129,7 +129,19 @@
       v-if="!isEditorFullscreen"
       :class="['content-stream', { 'mobile-hidden': isMobile && mobileView !== 'list' }]"
       :style="{ width: isMobile ? '100%' : `${snippetPanelWidth}px` }"
+      @touchstart="handlePtrStart"
+      @touchmove="handlePtrMove"
+      @touchend="handlePtrEnd"
     >
+      <div 
+        v-if="isMobile" 
+        class="pull-to-refresh"
+        :style="{ height: `${pullHeight}px`, opacity: pullHeight > 0 ? 1 : 0 }"
+      >
+        <el-icon v-if="pullStatus === 'pulling'" class="ptr-icon" :style="{ transform: `rotate(${pullHeight * 5}deg)` }"><Refresh /></el-icon>
+        <el-icon v-else-if="pullStatus === 'refreshing'" class="ptr-icon is-loading"><Loading /></el-icon>
+        <span class="ptr-text">{{ pullStatusText }}</span>
+      </div>
       <div class="header-actions">
         <div v-if="isMobile" style="margin-bottom: 8px;">
           <el-button type="primary" link @click="mobileView = 'subjects'">
@@ -290,7 +302,7 @@
 <script setup lang="ts">
 import { ref, onMounted, computed, onBeforeUnmount, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { SwitchButton, Monitor, Folder, Search, Plus, Expand, FullScreen, Edit, Delete, Back } from '@element-plus/icons-vue'
+import { SwitchButton, Monitor, Folder, Search, Plus, Expand, FullScreen, Edit, Delete, Back, Loading, Refresh } from '@element-plus/icons-vue'
 import { ElMessageBox, ElMessage } from 'element-plus'
 import apiClient from '../api/client'
 import { useAuthStore } from '../stores/auth'
@@ -357,6 +369,72 @@ const handleTouchEnd = (e: TouchEvent) => {
       mobileView.value = 'list'
     } else if (mobileView.value === 'list') {
       mobileView.value = 'subjects'
+    }
+  }
+}
+
+type PullStatusType = 'idle' | 'pulling' | 'refreshing'
+const pullStatus = ref<PullStatusType>('idle')
+const pullHeight = ref(0)
+
+const pullStatusText = computed(() => {
+  if (pullStatus.value === 'pulling') {
+    return pullHeight.value > 55 ? '释放以刷新' : '下拉可以刷新'
+  }
+  if (pullStatus.value === 'refreshing') {
+    return '正在刷新...'
+  }
+  return ''
+})
+
+let ptrStartY = 0
+let isPtrActive = false
+
+const handlePtrStart = (e: TouchEvent) => {
+  if (!isMobile.value || viewMode.value !== 'normal') return
+  const el = e.currentTarget as HTMLElement
+  if (el.scrollTop === 0) {
+    ptrStartY = e.touches[0].clientY
+    isPtrActive = true
+  }
+}
+
+const handlePtrMove = (e: TouchEvent) => {
+  if (!isMobile.value || !isPtrActive || pullStatus.value === 'refreshing') return
+  const currentY = e.touches[0].clientY
+  const diffY = currentY - ptrStartY
+
+  if (diffY > 0) {
+    // 阻止拉出橡皮筋默认回弹，接管下拉手势
+    if (e.cancelable) {
+      e.preventDefault()
+    }
+    pullStatus.value = 'pulling'
+    pullHeight.value = Math.min(diffY * 0.45, 80)
+  } else {
+    isPtrActive = false
+  }
+}
+
+const handlePtrEnd = async () => {
+  if (!isMobile.value || !isPtrActive) return
+  isPtrActive = false
+
+  if (pullStatus.value === 'pulling') {
+    if (pullHeight.value > 55) {
+      pullStatus.value = 'refreshing'
+      pullHeight.value = 45
+      try {
+        await refreshCurrentView()
+      } catch (err) {
+        console.error('刷新数据失败', err)
+      } finally {
+        pullStatus.value = 'idle'
+        pullHeight.value = 0
+      }
+    } else {
+      pullStatus.value = 'idle'
+      pullHeight.value = 0
     }
   }
 }
@@ -1235,6 +1313,27 @@ onBeforeUnmount(() => {
   }
   .mobile-hidden {
     display: none !important;
+  }
+  .pull-to-refresh {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    overflow: hidden;
+    background: #f5f7fa;
+    transition: height 0.15s ease-out, opacity 0.15s ease-out;
+    border-radius: 8px;
+    margin-bottom: 8px;
+  }
+  .ptr-icon {
+    font-size: 16px;
+    color: #409eff;
+    transition: transform 0.1s linear;
+  }
+  .ptr-text {
+    font-size: 13px;
+    color: #909399;
   }
 }
 </style>
