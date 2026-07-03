@@ -2,6 +2,9 @@
   <div v-if="snippet" class="double-editor">
     <div class="editor-header">
       <div class="primary-actions">
+        <el-button v-if="isMobile" type="primary" link @click="emit('back-to-list')" style="margin-right: 8px;">
+          <el-icon><Back /></el-icon> 列表
+        </el-button>
         <template v-if="isRecycleMode">
           <el-button size="small" type="primary" @click="handleRestore">恢复片段</el-button>
           <el-button size="small" type="danger" plain @click="handlePermanentDelete">永久删除</el-button>
@@ -92,7 +95,7 @@
       </el-tabs>
     </div>
 
-    <el-dialog v-model="fileDialogVisible" title="上传文件" width="760px">
+    <el-dialog v-model="fileDialogVisible" title="上传文件" :width="isMobile ? '92%' : '760px'">
       <el-empty v-if="snippetFiles.length === 0" description="暂无上传文件" />
       <el-table v-else :data="snippetFiles" size="small" class="file-table">
         <el-table-column label="文件名" min-width="260">
@@ -119,8 +122,8 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, watch } from 'vue'
-import { PriceTag, CircleCheck, Delete } from '@element-plus/icons-vue'
+import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
+import { PriceTag, CircleCheck, Delete, Back } from '@element-plus/icons-vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import MarkdownIt from 'markdown-it'
 import apiClient from '../api/client'
@@ -131,7 +134,21 @@ const props = defineProps<{
   recycleMode?: boolean
 }>()
 
-const emit = defineEmits(['updated', 'toggle-fullscreen'])
+const emit = defineEmits(['updated', 'toggle-fullscreen', 'back-to-list'])
+
+const isMobile = ref(false)
+const checkMobile = () => {
+  isMobile.value = window.innerWidth < 768
+}
+
+onMounted(() => {
+  checkMobile()
+  window.addEventListener('resize', checkMobile)
+})
+
+onBeforeUnmount(() => {
+  window.removeEventListener('resize', checkMobile)
+})
 
 const md = new MarkdownIt({
   breaks: true
@@ -493,4 +510,17 @@ const handlePermanentDelete = () => {
 :deep(.markdown-body h1) { font-size: 1.5em; }
 :deep(.markdown-body h2) { font-size: 1.3em; }
 :deep(.markdown-body code) { background: #f0f0f0; padding: 2px 4px; border-radius: 3px; }
+
+@media (max-width: 768px) {
+  .editor-header {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .header-tools {
+    gap: 10px;
+  }
+  :deep(.note-input .el-textarea__inner) {
+    min-height: 240px; /* 让手机端输入框更合适 */
+  }
+}
 </style>
