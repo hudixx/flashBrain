@@ -112,7 +112,8 @@ const handleRegister = async () => {
   background: linear-gradient(135deg, #eaf3ff 0%, #f7f8fb 45%, #eef5ff 100%);
 }
 .auth-card {
-  width: 440px;
+  width: 90%;
+  max-width: 440px;
   border-radius: 14px;
 }
 .auth-header h2 {
