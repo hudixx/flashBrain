@@ -285,7 +285,21 @@
     ></div>
 
     <!-- 右侧编辑器 -->
-    <el-aside :class="['editor-aside', { 'mobile-hidden': isMobile && mobileView !== 'editor' }]">
+    <el-aside
+      :class="['editor-aside', { 'mobile-hidden': isMobile && mobileView !== 'editor' }]"
+      @touchstart="handleEditorPtrStart"
+      @touchmove="handleEditorPtrMove"
+      @touchend="handleEditorPtrEnd"
+    >
+      <div 
+        v-if="isMobile" 
+        class="pull-to-refresh"
+        :style="{ height: `${editorPullHeight}px`, opacity: editorPullHeight > 0 ? 1 : 0 }"
+      >
+        <el-icon v-if="editorPullStatus === 'pulling'" class="ptr-icon" :style="{ transform: `rotate(${editorPullHeight * 5}deg)` }"><Refresh /></el-icon>
+        <el-icon v-else-if="editorPullStatus === 'refreshing'" class="ptr-icon is-loading"><Loading /></el-icon>
+        <span class="ptr-text">{{ editorPullStatusText }}</span>
+      </div>
       <slot
         name="editor"
         :snippet="currentSnippet"
@@ -363,8 +377,8 @@ const handleTouchEnd = (e: TouchEvent) => {
   const deltaX = e.changedTouches[0].clientX - touchStartX
   const deltaY = e.changedTouches[0].clientY - touchStartY
 
-  // 判定条件：起点处于屏幕左侧边缘前 50px，向右位移大于 90px，且纵向偏移小于 50px
-  if (touchStartX < 50 && deltaX > 90 && Math.abs(deltaY) < 50) {
+  // 判定条件：起点避开最边缘的 15px，但在 15px-120px 范围内，向右位移大于 90px，且纵向偏移小于 50px
+  if (touchStartX >= 15 && touchStartX < 120 && deltaX > 90 && Math.abs(deltaY) < 50) {
     if (mobileView.value === 'editor') {
       mobileView.value = 'list'
     } else if (mobileView.value === 'list') {
@@ -435,6 +449,72 @@ const handlePtrEnd = async () => {
     } else {
       pullStatus.value = 'idle'
       pullHeight.value = 0
+    }
+  }
+}
+
+const editorPullStatus = ref<PullStatusType>('idle')
+const editorPullHeight = ref(0)
+
+const editorPullStatusText = computed(() => {
+  if (editorPullStatus.value === 'pulling') {
+    return editorPullHeight.value > 55 ? '释放以刷新' : '下拉可以刷新'
+  }
+  if (editorPullStatus.value === 'refreshing') {
+    return '正在刷新...'
+  }
+  return ''
+})
+
+let editorPtrStartY = 0
+let isEditorPtrActive = false
+
+const handleEditorPtrStart = (e: TouchEvent) => {
+  if (!isMobile.value || !currentSnippet.value) return
+  const el = e.currentTarget as HTMLElement
+  if (el.scrollTop === 0) {
+    editorPtrStartY = e.touches[0].clientY
+    isEditorPtrActive = true
+  }
+}
+
+const handleEditorPtrMove = (e: TouchEvent) => {
+  if (!isMobile.value || !isEditorPtrActive || editorPullStatus.value === 'refreshing') return
+  const currentY = e.touches[0].clientY
+  const diffY = currentY - editorPtrStartY
+
+  if (diffY > 0) {
+    if (e.cancelable) {
+      e.preventDefault()
+    }
+    editorPullStatus.value = 'pulling'
+    editorPullHeight.value = Math.min(diffY * 0.45, 80)
+  } else {
+    isEditorPtrActive = false
+  }
+}
+
+const handleEditorPtrEnd = async () => {
+  if (!isMobile.value || !isEditorPtrActive) return
+  isEditorPtrActive = false
+
+  if (editorPullStatus.value === 'pulling') {
+    if (editorPullHeight.value > 55) {
+      editorPullStatus.value = 'refreshing'
+      editorPullHeight.value = 45
+      try {
+        if (currentSnippet.value?.id) {
+          await selectSnippet(currentSnippet.value)
+        }
+      } catch (err) {
+        console.error('刷新详情失败', err)
+      } finally {
+        editorPullStatus.value = 'idle'
+        editorPullHeight.value = 0
+      }
+    } else {
+      editorPullStatus.value = 'idle'
+      editorPullHeight.value = 0
     }
   }
 }
