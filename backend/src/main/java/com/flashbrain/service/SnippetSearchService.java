@@ -24,10 +24,10 @@ import java.util.List;
 @Service
 public class SnippetSearchService {
 
-    @Autowired
+    @Autowired(required = false)
     private SnippetDocRepository snippetDocRepository;
 
-    @Autowired
+    @Autowired(required = false)
     private ElasticsearchRestTemplate elasticsearchRestTemplate;
 
     @Autowired
@@ -51,6 +51,7 @@ public class SnippetSearchService {
      * Sync single snippet to ES (Upsert)
      */
     public void syncToEs(Snippet snippet) {
+        if (snippetDocRepository == null) return;
         try {
             SnippetDoc doc = convertToDoc(snippet);
             snippetDocRepository.save(doc);
@@ -63,6 +64,7 @@ public class SnippetSearchService {
      * Remove single snippet from ES
      */
     public void deleteFromEs(String id) {
+        if (snippetDocRepository == null) return;
         try {
             snippetDocRepository.deleteById(id);
         } catch (Exception e) {
@@ -74,6 +76,10 @@ public class SnippetSearchService {
      * Sync all MySQL snippets to ES (used by Admin / Manual sync API)
      */
     public void syncAllToEs() {
+        if (snippetDocRepository == null) {
+            log.warn("Elasticsearch is disabled, skipping syncAllToEs.");
+            return;
+        }
         log.info("Starting full sync from MySQL to Elasticsearch...");
         List<Snippet> allSnippets = snippetMapper.selectList(new QueryWrapper<>());
         List<SnippetDoc> docs = new ArrayList<>();
@@ -88,6 +94,11 @@ public class SnippetSearchService {
      * Full-text search using Elasticsearch
      */
     public List<Snippet> searchSnippets(String keyword, String subjectId, String userId, boolean includeDeleted) {
+        if (elasticsearchRestTemplate == null) {
+            log.warn("Elasticsearch is disabled, returning empty search results.");
+            return new ArrayList<>();
+        }
+
         BoolQueryBuilder boolQuery = QueryBuilders.boolQuery();
 
         // 1. Must match userId

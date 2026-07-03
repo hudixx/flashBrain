@@ -16,7 +16,12 @@ import java.security.NoSuchAlgorithmException;
 import java.security.cert.X509Certificate;
 import java.time.Duration;
 
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.data.elasticsearch.repository.config.EnableElasticsearchRepositories;
+
 @Configuration
+@EnableElasticsearchRepositories(basePackages = "com.flashbrain.es")
+@ConditionalOnProperty(name = "flashbrain.elasticsearch.enabled", havingValue = "true")
 public class ElasticsearchConfig extends AbstractElasticsearchConfiguration {
 
     @Value("${spring.elasticsearch.uris:http://localhost:9200}")
