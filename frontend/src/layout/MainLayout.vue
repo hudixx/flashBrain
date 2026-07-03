@@ -320,6 +320,14 @@ const currentSnippet = ref<any>(null)
 const selectedSnippetIds = ref<string[]>([])
 const viewMode = ref<ViewMode>('normal')
 
+type MobileViewType = 'subjects' | 'list' | 'editor'
+const mobileView = ref<MobileViewType>('subjects')
+const isMobile = ref(false)
+
+const handleMobileCheck = () => {
+  isMobile.value = window.innerWidth < 768
+}
+
 const SNIPPET_PANEL_WIDTH_KEY = 'flashbrain.snippetPanelWidth'
 const SUBJECT_COLLAPSED_KEY = 'flashbrain.subjectCollapsed'
 const DEFAULT_SNIPPET_PANEL_WIDTH = 360
@@ -556,6 +564,9 @@ const handleMenuOpen = (index: string) => {
 const handleMenuSelect = (index: string) => {
   if (index === 'recycle') {
     openRecycleBin()
+    if (isMobile.value) {
+      mobileView.value = 'list'
+    }
     return
   }
   if (index.startsWith('recycle-')) {
@@ -563,6 +574,9 @@ const handleMenuSelect = (index: string) => {
     const subject = recycleSubjects.value.find(item => item.id === id)
     if (subject) {
       openRecycleSubject(subject)
+      if (isMobile.value) {
+        mobileView.value = 'list'
+      }
     }
     return
   }
@@ -576,6 +590,9 @@ const handleMenuSelect = (index: string) => {
     searchKeyword.value = ''
     clearSnippetSelection()
     fetchSnippets()
+    if (isMobile.value) {
+      mobileView.value = 'list'
+    }
   }
 }
 
@@ -658,6 +675,9 @@ const addSnippet = () => {
       ElMessage.success(`成功创建片段: ${value}`)
       await fetchSnippets()
       currentSnippet.value = res.data
+      if (isMobile.value) {
+        mobileView.value = 'editor'
+      }
     } catch (err) {
       ElMessage.error('创建失败')
     }
@@ -799,10 +819,16 @@ const selectSnippet = async (snippet: any) => {
   try {
     const res = await apiClient.get(`/snippets/${snippet.id}`)
     currentSnippet.value = res.data
+    if (isMobile.value) {
+      mobileView.value = 'editor'
+    }
   } catch (err) {
     console.error('获取片段详情失败', err)
     ElMessage.warning('获取最新详情失败，使用本地缓存')
     currentSnippet.value = snippet
+    if (isMobile.value) {
+      mobileView.value = 'editor'
+    }
   }
 }
 
@@ -817,18 +843,21 @@ const handleWindowResize = () => {
 }
 
 onMounted(() => {
+  handleMobileCheck()
   fetchSubjects()
   loadSubjectCollapsed()
   loadSnippetPanelWidth()
   window.addEventListener('mousemove', handleResize)
   window.addEventListener('mouseup', stopResize)
   window.addEventListener('resize', handleWindowResize)
+  window.addEventListener('resize', handleMobileCheck)
 })
 
 onBeforeUnmount(() => {
   window.removeEventListener('mousemove', handleResize)
   window.removeEventListener('mouseup', stopResize)
   window.removeEventListener('resize', handleWindowResize)
+  window.removeEventListener('resize', handleMobileCheck)
   document.body.classList.remove('is-resizing-layout')
 })
 </script>
