@@ -32,4 +32,4 @@ ocr:
 security:
   jwt:
     secret: ${JWT_SECRET:flashbrain-development-secret-change-me-flashbrain-development-secret}
-    expiration-seconds: ${JWT_EXPIRATION_SECONDS:86400}
+    expiration-seconds: ${JWT_EXPIRATION_SECONDS:2592000}
