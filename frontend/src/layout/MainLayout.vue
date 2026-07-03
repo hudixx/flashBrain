@@ -4,7 +4,7 @@
     <el-aside
       v-if="!isEditorFullscreen"
       :width="`${currentAsideWidth}px`"
-      :class="['aside', { collapsed: isSubjectCollapsed }]"
+      :class="['aside', { collapsed: isSubjectCollapsed, 'mobile-hidden': isMobile && mobileView !== 'subjects' }]"
     >
       <template v-if="!isSubjectCollapsed">
         <div class="logo-header">
@@ -121,13 +121,17 @@
       </template>
     </el-aside>
 
-    <!-- 中间内容流 -->
     <el-main
       v-if="!isEditorFullscreen"
-      class="content-stream"
-      :style="{ width: `${snippetPanelWidth}px` }"
+      :class="['content-stream', { 'mobile-hidden': isMobile && mobileView !== 'list' }]"
+      :style="{ width: isMobile ? '100%' : `${snippetPanelWidth}px` }"
     >
       <div class="header-actions">
+        <div v-if="isMobile" style="margin-bottom: 8px;">
+          <el-button type="primary" link @click="mobileView = 'subjects'">
+            <el-icon style="margin-right: 4px;"><Back /></el-icon> 返回分类
+          </el-button>
+        </div>
         <el-input
           v-model="searchKeyword"
           :placeholder="headerPlaceholder"
@@ -256,7 +260,7 @@
     </el-main>
 
     <div
-      v-if="!isEditorFullscreen"
+      v-if="!isEditorFullscreen && !isMobile"
       class="resize-handle"
       role="separator"
       aria-orientation="vertical"
@@ -265,7 +269,7 @@
     ></div>
 
     <!-- 右侧编辑器 -->
-    <el-aside class="editor-aside">
+    <el-aside :class="['editor-aside', { 'mobile-hidden': isMobile && mobileView !== 'editor' }]">
       <slot
         name="editor"
         :snippet="currentSnippet"
@@ -273,6 +277,7 @@
         :fullscreen="isEditorFullscreen"
         :toggle-fullscreen="toggleEditorFullscreen"
         :recycle-mode="viewMode === 'recycleSnippets'"
+        @back-to-list="mobileView = 'list'"
       ></slot>
     </el-aside>
   </el-container>
@@ -281,7 +286,7 @@
 <script setup lang="ts">
 import { ref, onMounted, computed, onBeforeUnmount, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { SwitchButton, Monitor, Folder, Search, Plus, Expand, FullScreen, Edit, Delete } from '@element-plus/icons-vue'
+import { SwitchButton, Monitor, Folder, Search, Plus, Expand, FullScreen, Edit, Delete, Back } from '@element-plus/icons-vue'
 import { ElMessageBox, ElMessage } from 'element-plus'
 import apiClient from '../api/client'
 import { useAuthStore } from '../stores/auth'
@@ -1178,5 +1183,30 @@ onBeforeUnmount(() => {
 :global(body.is-resizing-layout) {
   cursor: col-resize;
   user-select: none;
+}
+
+@media (max-width: 768px) {
+  .aside {
+    width: 100vw !important;
+    max-width: 100vw !important;
+    height: 100vh;
+  }
+  .content-stream {
+    width: 100vw !important;
+    max-width: 100vw !important;
+    height: 100vh;
+    padding: 16px 12px;
+  }
+  .editor-aside {
+    width: 100vw !important;
+    max-width: 100vw !important;
+    min-width: 0 !important;
+    height: 100vh;
+    padding: 16px 12px;
+    border-left: none;
+  }
+  .mobile-hidden {
+    display: none !important;
+  }
 }
 </style>
