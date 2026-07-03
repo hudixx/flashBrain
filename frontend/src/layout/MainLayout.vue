@@ -277,7 +277,7 @@
         :fullscreen="isEditorFullscreen"
         :toggle-fullscreen="toggleEditorFullscreen"
         :recycle-mode="viewMode === 'recycleSnippets'"
-        @back-to-list="mobileView = 'list'"
+        :backToList="() => mobileView = 'list'"
       ></slot>
     </el-aside>
   </el-container>

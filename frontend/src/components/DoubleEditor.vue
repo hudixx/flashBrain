@@ -25,7 +25,7 @@
         </template>
       </div>
       <div class="header-tools">
-        <el-button size="small" text bg @click="emit('toggle-fullscreen')">
+        <el-button v-if="!isMobile" size="small" text bg @click="emit('toggle-fullscreen')">
           {{ fullscreen ? '退出全屏' : '全屏编辑' }}
         </el-button>
         <template v-if="!isRecycleMode">
