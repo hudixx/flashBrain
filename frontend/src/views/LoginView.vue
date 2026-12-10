@@ -23,6 +23,15 @@
         <RouterLink to="/register">立即注册</RouterLink>
       </div>
     </el-card>
+
+    <!-- 网站首页底部居中的 ICP 备案号，工信部要求链接到备案管理系统 -->
+    <footer class="icp-footer">
+      <a
+        href="https://beian.miit.gov.cn"
+        target="_blank"
+        rel="noopener noreferrer"
+      >黔ICP备2026015511号-1</a>
+    </footer>
   </div>
 </template>
 
@@ -49,7 +58,7 @@ const rules: FormRules = {
   password: [{ required: true, message: '请输入密码', trigger: 'blur' }]
 }
 
-const errorMessage = (err: any) => err.response?.data?.message || '登录失败，请检查账号和密码'
+const errorMessage = (err: any) => err.response?.data?.message || ('登录失败: ' + (err.message || '网络连接异常，请检查手机是否与电脑在同一局域网内'))
 
 const handleLogin = async () => {
   if (!formRef.value) return
@@ -69,10 +78,15 @@ const handleLogin = async () => {
 
 <style scoped>
 .auth-page {
+  /* 相对定位，让底部备案号可以贴在视口底部正中 */
+  position: relative;
   min-height: 100vh;
   display: flex;
   align-items: center;
   justify-content: center;
+  /* 给底部备案号留出空间，避免小屏时挡住登录卡片 */
+  padding-bottom: 48px;
+  box-sizing: border-box;
   background: linear-gradient(135deg, #eaf3ff 0%, #f7f8fb 45%, #eef5ff 100%);
 }
 .auth-card {
@@ -101,5 +115,23 @@ const handleLogin = async () => {
 .auth-footer a {
   color: #409eff;
   text-decoration: none;
+}
+/* 备案号固定在页面底部水平居中，字号偏小、颜色偏淡，不抢登录表单的视觉焦点 */
+.icp-footer {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 16px;
+  text-align: center;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.icp-footer a {
+  color: #909399;
+  text-decoration: none;
+}
+.icp-footer a:hover {
+  color: #409eff;
+  text-decoration: underline;
 }
 </style>

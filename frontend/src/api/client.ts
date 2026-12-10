@@ -3,7 +3,7 @@ import axios from 'axios'
 const TOKEN_KEY = 'flashbrain.auth.token'
 
 const apiClient = axios.create({
-  baseURL: '/api'
+  baseURL: import.meta.env.VITE_BACKEND_PUBLIC_BASE_URL || '/api'
 })
 
 export const getStoredToken = () => window.localStorage.getItem(TOKEN_KEY)
@@ -27,9 +27,9 @@ apiClient.interceptors.request.use((config) => {
 apiClient.interceptors.response.use(
   response => response,
   error => {
-    if (error.response?.status === 401 && window.location.pathname !== '/login') {
+    if (error.response?.status === 401 && !window.location.hash.includes('/login')) {
       setStoredToken(null)
-      window.location.href = '/login'
+      window.location.hash = '#/login'
     }
     return Promise.reject(error)
   }

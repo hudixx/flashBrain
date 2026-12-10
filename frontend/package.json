@@ -9,15 +9,18 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "vue": "^3.4.21",
-    "element-plus": "^2.6.1",
+    "@capacitor/android": "^8.4.1",
+    "@capacitor/core": "^8.4.1",
     "@element-plus/icons-vue": "^2.3.1",
     "axios": "^1.6.8",
+    "element-plus": "^2.6.1",
+    "markdown-it": "^14.1.0",
     "pinia": "^2.1.7",
-    "vue-router": "^4.3.0",
-    "markdown-it": "^14.1.0"
+    "vue": "^3.4.21",
+    "vue-router": "^4.3.0"
   },
   "devDependencies": {
+    "@capacitor/cli": "^8.4.1",
     "@vitejs/plugin-vue": "^5.0.4",
     "typescript": "^5.2.2",
     "vite": "^5.2.0",
